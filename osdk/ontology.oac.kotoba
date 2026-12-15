@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-8890
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.isic8890socialworkcasework.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-8890")
+  (:iri-base "https://itonami.cloud/ns/isic-8890-social-work-casework#")
+
+  (class :isic-8890-social-work-casework/CaseworkIntake
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-8890-social-work-casework/DomainGovernedArtifact])
+    (:primary-key :isic-8890-social-work-casework/entityId)
+    (:required [:isic-8890-social-work-casework/entityId :isic-8890-social-work-casework/intakeTimestamp :isic-8890-social-work-casework/presentingIssueCode :isic-8890-social-work-casework/householdSize :isic-8890-social-work-casework/urgencyLevel :isic-8890-social-work-casework/referralSource :isic-8890-social-work-casework/consentObtained])
+    (:invariant "Every CaseworkIntake must have a non-null urgencyLevel and consentObtained must be true before any downstream phase can activate.")
+    (:meaning "governor"))
+
+  (class :isic-8890-social-work-casework/JurisdictionAssessment
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-8890-social-work-casework/DomainGovernedArtifact])
+    (:primary-key :isic-8890-social-work-casework/entityId)
+    (:required [:isic-8890-social-work-casework/entityId :isic-8890-social-work-casework/assessmentTimestamp :isic-8890-social-work-casework/jurisdictionCode :isic-8890-social-work-casework/mandateType :isic-8890-social-work-casework/crossBorderFlag :isic-8890-social-work-casework/confidenceScore])
+    (:invariant "A JurisdictionAssessment with crossBorderFlag=true must produce a referral to a multi-jurisdictional coordination body before eligibility ev")
+    (:meaning "router"))
+
+  (class :isic-8890-social-work-casework/RiskScreening
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-8890-social-work-casework/DomainGovernedArtifact])
+    (:primary-key :isic-8890-social-work-casework/entityId)
+    (:required [:isic-8890-social-work-casework/entityId :isic-8890-social-work-casework/screeningTimestamp :isic-8890-social-work-casework/riskLevel :isic-8890-social-work-casework/riskScore :isic-8890-social-work-casework/protectiveFactorsCount :isic-8890-social-work-casework/safetyPlanActive])
+    (:invariant "RiskScreening with riskLevel=critical must block eligibility determination until a safety plan is confirmed active (safetyPlanActive=true).")
+    (:meaning "gatekeeper"))
+
+  (class :isic-8890-social-work-casework/EligibilityDetermination
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-8890-social-work-casework/DomainGovernedArtifact])
+    (:primary-key :isic-8890-social-work-casework/entityId)
+    (:required [:isic-8890-social-work-casework/entityId :isic-8890-social-work-casework/determinationTimestamp :isic-8890-social-work-casework/eligibilityStatus :isic-8890-social-work-casework/criteriaMetCount :isic-8890-social-work-casework/criteriaTotalCount :isic-8890-social-work-casework/appealable])
+    (:invariant "EligibilityDetermination is only valid when criteriaMetCount equals criteriaTotalCount for status=eligible, or criteriaMetCount < criteriaTo")
+    (:meaning "validator"))
+
+  (class :isic-8890-social-work-casework/ReferralFinalization
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-8890-social-work-casework/DomainGovernedArtifact])
+    (:primary-key :isic-8890-social-work-casework/entityId)
+    (:required [:isic-8890-social-work-casework/entityId :isic-8890-social-work-casework/finalizationTimestamp :isic-8890-social-work-casework/receivingAgencyCode :isic-8890-social-work-casework/referralType :isic-8890-social-work-casework/followUpScheduled :isic-8890-social-work-casework/serviceCategory])
+    (:invariant "ReferralFinalization must have a non-null receivingAgencyCode and followUpScheduled must be true when referralType is cold-transfer.")
+    (:meaning "protocol"))
+
+  (class :isic-8890-social-work-casework/CaseworkPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-8890-social-work-casework/DomainGovernedArtifact])
+    (:primary-key :isic-8890-social-work-casework/entityId)
+    (:required [:isic-8890-social-work-casework/entityId :isic-8890-social-work-casework/phaseName :isic-8890-social-work-casework/phaseOrder :isic-8890-social-work-casework/startedAt :isic-8890-social-work-casework/completedAt :isic-8890-social-work-casework/isActive])
+    (:invariant "At most one CaseworkPhase per casework engagement may have isActive=true at any point in time; phases must be ordered sequentially with no g")
+    (:meaning "lifecycle"))
+
+  (relation :isic-8890-social-work-casework/caseworkIntakeHasPhase
+    (:from :isic-8890-social-work-casework/CaseworkIntake)
+    (:to :isic-8890-social-work-casework/CaseworkPhase)
+    (:foreign-key :isic-8890-social-work-casework/entityId))
+
+  (relation :isic-8890-social-work-casework/caseworkIntakeTriggersAssessment
+    (:from :isic-8890-social-work-casework/CaseworkIntake)
+    (:to :isic-8890-social-work-casework/JurisdictionAssessment)
+    (:foreign-key :isic-8890-social-work-casework/entityId))
+
+  (relation :isic-8890-social-work-casework/jurisdictionAssessmentFeedsRiskScreening
+    (:from :isic-8890-social-work-casework/JurisdictionAssessment)
+    (:to :isic-8890-social-work-casework/RiskScreening)
+    (:foreign-key :isic-8890-social-work-casework/entityId))
+
+  (relation :isic-8890-social-work-casework/riskScreeningInformsEligibility
+    (:from :isic-8890-social-work-casework/RiskScreening)
+    (:to :isic-8890-social-work-casework/EligibilityDetermination)
+    (:foreign-key :isic-8890-social-work-casework/entityId))
+
+  (relation :isic-8890-social-work-casework/eligibilityDeterminationDrivesReferral
+    (:from :isic-8890-social-work-casework/EligibilityDetermination)
+    (:to :isic-8890-social-work-casework/ReferralFinalization)
+    (:foreign-key :isic-8890-social-work-casework/entityId))
+
+  (action :isic-8890-social-work-casework/register-casework-intake
+    (:target :isic-8890-social-work-casework/CaseworkIntake)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new CaseworkIntake record from presenting issue data, validates consent, and assigns urgency level."))
+
+  (action :isic-8890-social-work-casework/complete-jurisdiction-assessment
+    (:target :isic-8890-social-work-casework/JurisdictionAssessment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Finalizes a jurisdiction assessment by determining the responsible authority and computing confidence score."))
+
+  (action :isic-8890-social-work-casework/conduct-risk-screening
+    (:target :isic-8890-social-work-casework/RiskScreening)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Executes the structured risk screening protocol, computes the composite risk score, and flags safety plan requirements."))
+
+  (action :isic-8890-social-work-casework/finalize-eligibility-determination
+    (:target :isic-8890-social-work-casework/EligibilityDetermination)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Evaluates all ISIC 8890 eligibility criteria and produces a final eligibility status with appealability flag."))
+
+  (action :isic-8890-social-work-casework/close-referral-finalization
+    (:target :isic-8890-social-work-casework/ReferralFinalization)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a referral as finalized, records the receiving agency, and schedules any required follow-up."))
+
+  (action :isic-8890-social-work-casework/advance-casework-phase
+    (:target :isic-8890-social-work-casework/CaseworkPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transitions the casework lifecycle to the next phase by deactivating the current phase and activating the successor."))
+
+)
